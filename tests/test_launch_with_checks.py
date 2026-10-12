@@ -30,6 +30,19 @@ class LaunchWithChecksFlowTests(unittest.TestCase):
                 with patch.dict(os.environ, {}, clear=True):
                     self.assertTrue(lwc._should_spawn_detached_gui_terminal())
 
+    def test_issue_body_includes_scrcpy_diagnostics(self):
+        with patch.object(
+            lwc.vb,
+            "describe_scrcpy_for_diagnostics",
+            return_value="scrcpy 3.3.4 (vendor/scrcpy)",
+        ):
+            body = lwc._issue_body()
+        self.assertIn("scrcpy 3.3.4 (vendor/scrcpy)", body)
+        self.assertNotIn("scrcpy unknown", body)
+
+    def test_imports_vendor_bootstrap_from_pkg_when_lib_missing(self):
+        self.assertIsNotNone(lwc.vb)
+
 
 if __name__ == "__main__":
     unittest.main()

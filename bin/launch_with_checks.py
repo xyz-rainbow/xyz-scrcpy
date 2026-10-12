@@ -15,7 +15,14 @@ from pathlib import Path
 
 BIN_DIR = Path(__file__).resolve().parent
 REPO_DIR = BIN_DIR.parent
-LIB_DIR = REPO_DIR / "lib"
+LIB_DIR = next(
+    (
+        REPO_DIR / name
+        for name in ("lib", "pkg")
+        if (REPO_DIR / name / "xyz_scrcpy" / "__init__.py").is_file()
+    ),
+    REPO_DIR / "lib",
+)
 for _path in (REPO_DIR, LIB_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
@@ -101,11 +108,29 @@ def _issue_body() -> str:
 
     os_info = plat.platform()
     scrcpy_info = "scrcpy unknown"
-    try:
-        out = subprocess.check_output(["scrcpy", "--version"], text=True, stderr=subprocess.STDOUT, timeout=5)
-        scrcpy_info = (out or "").splitlines()[0].strip() if out else scrcpy_info
-    except (OSError, subprocess.SubprocessError):
-        pass
+    if vb is not None:
+        try:
+            scrcpy_info = vb.describe_scrcpy_for_diagnostics(REPO_DIR)
+        except OSError:
+            pass
+    else:
+        try:
+            exe = shutil.which("scrcpy") or "scrcpy"
+            proc = subprocess.run(
+                [exe, "--version"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            merged = (proc.stdout or "") + (proc.stderr or "")
+            for line in merged.splitlines():
+                stripped = line.strip()
+                if stripped and "scrcpy" in stripped.lower():
+                    scrcpy_info = stripped
+                    break
+        except (OSError, subprocess.SubprocessError):
+            pass
     log_snippet = crash_snippet = timing_snippet = ""
     if LOG_FILE.is_file():
         lines = LOG_FILE.read_text(encoding="utf-8", errors="ignore").splitlines()
