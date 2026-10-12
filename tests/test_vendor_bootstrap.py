@@ -7,7 +7,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 _tests_dir = Path(__file__).resolve().parent
 if str(_tests_dir) not in sys.path:
@@ -187,6 +187,62 @@ class VendorBootstrapTests(unittest.TestCase):
             result = vb.ToolInstallResult()
             self.assertTrue(vb._extract_platform_tools_zip(zpath, vb.vendor_dir(root), result))
             self.assertTrue(vb.vendor_adb_path(root).is_file())
+
+
+class ScrcpyVersionProbeTests(unittest.TestCase):
+    def test_parse_scrcpy_version_text_common_formats(self):
+        cases = (
+            ("scrcpy 3.3.4\n", "scrcpy 3.3.4"),
+            ("scrcpy version 2.4\n", "scrcpy 2.4"),
+            ("\nscrcpy 1.24 <https://github.com/Genymobile/scrcpy>\n", "scrcpy 1.24"),
+            ("scrcpy.exe 3.0\n", "scrcpy 3.0"),
+        )
+        for raw, expected in cases:
+            self.assertEqual(vb._parse_scrcpy_version_text(raw), expected)
+
+    def test_parse_scrcpy_version_text_empty(self):
+        self.assertIsNone(vb._parse_scrcpy_version_text(""))
+        self.assertIsNone(vb._parse_scrcpy_version_text("no tool here"))
+
+    def test_probe_scrcpy_version_merges_stderr(self):
+        with patch(f"{_MOD}.subprocess.run") as mock_run:
+            mock_run.return_value = MagicMock(
+                stdout="",
+                stderr="scrcpy 3.3.4\n",
+                returncode=0,
+            )
+            self.assertEqual(vb.probe_scrcpy_version("/usr/bin/scrcpy"), "scrcpy 3.3.4")
+
+    def test_probe_scrcpy_version_nonzero_exit_still_parses(self):
+        with patch(f"{_MOD}.subprocess.run") as mock_run:
+            mock_run.return_value = MagicMock(
+                stdout="scrcpy 2.0\n",
+                stderr="",
+                returncode=1,
+            )
+            self.assertEqual(vb.probe_scrcpy_version("scrcpy"), "scrcpy 2.0")
+
+    def test_describe_scrcpy_for_diagnostics_vendor(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            vend = vb.vendor_dir(root)
+            vend.mkdir(parents=True)
+            scrcpy = vb.vendor_scrcpy_path(root)
+            scrcpy.write_bytes(b"stub")
+            scrcpy.chmod(0o755)
+            (vend / "scrcpy-server").write_bytes(b"x")
+            with (
+                patch.object(vb, "_scrcpy_vendor_usable", return_value=True),
+                patch.object(vb, "probe_scrcpy_version", return_value="scrcpy 3.3.4"),
+            ):
+                info = vb.describe_scrcpy_for_diagnostics(root)
+            self.assertEqual(info, "scrcpy 3.3.4 (vendor/scrcpy)")
+
+    def test_describe_scrcpy_for_diagnostics_not_found(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(vb, "resolve_scrcpy_executable", return_value=("scrcpy", "not_found")):
+                self.assertEqual(vb.describe_scrcpy_for_diagnostics(root), "scrcpy not found")
 
 
 if __name__ == "__main__":

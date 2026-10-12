@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -115,6 +116,98 @@ def resolve_scrcpy_executable(install_root: Path) -> tuple[str, str]:
     if w and _scrcpy_cli_usable(w):
         return (w, "PATH")
     return ("scrcpy", "not_found")
+
+
+_SCRCPY_VERSION_LINE_RE = re.compile(
+    r"scrcpy(?:\.exe)?\s+(?:version\s+)?(?P<ver>\d+(?:\.\d+)*)(?:\s|$|<)",
+    re.IGNORECASE,
+)
+
+
+def _parse_scrcpy_version_text(text: str) -> str | None:
+    """Return a normalized line like ``scrcpy 3.3.4`` from CLI output, or None."""
+    if not text or not text.strip():
+        return None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        match = _SCRCPY_VERSION_LINE_RE.search(stripped)
+        if match:
+            return f"scrcpy {match.group('ver')}"
+    fallback = re.search(r"scrcpy[^\d]*(\d+(?:\.\d+)*)", text, re.IGNORECASE)
+    if fallback:
+        return f"scrcpy {fallback.group(1)}"
+    if "scrcpy" in text.lower():
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped:
+                return stripped
+    return None
+
+
+def _scrcpy_probe_cwd(exe: str, install_root: Path, source: str) -> Path | None:
+    if source == "vendor/scrcpy":
+        return vendor_dir(install_root)
+    try:
+        resolved = Path(exe).resolve()
+        vend = vendor_dir(install_root).resolve()
+        if resolved.parent == vend:
+            return vend
+    except OSError:
+        pass
+    return None
+
+
+def _scrcpy_child_env_for_probe(cwd: Path | None) -> dict[str, str]:
+    env = os.environ.copy()
+    if cwd is None or platform.system().lower() == "windows":
+        return env
+    lib_dir = str(cwd.resolve())
+    existing = env.get("LD_LIBRARY_PATH", "")
+    parts = [p for p in existing.split(os.pathsep) if p]
+    if lib_dir not in parts:
+        env["LD_LIBRARY_PATH"] = lib_dir + (os.pathsep + existing if existing else "")
+    return env
+
+
+def probe_scrcpy_version(exe: str, *, cwd: Path | None = None) -> str | None:
+    """Run ``exe --version`` and parse a human-readable scrcpy version line."""
+    path = Path(exe)
+    if path.is_file():
+        _chmod_executable(path)
+    env = _scrcpy_child_env_for_probe(cwd)
+    for argv in (["--version"],):
+        try:
+            proc = subprocess.run(
+                [exe, *argv],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+                cwd=str(cwd) if cwd else None,
+                env=env,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        merged = (proc.stdout or "") + (proc.stderr or "")
+        parsed = _parse_scrcpy_version_text(merged)
+        if parsed:
+            return parsed
+    return None
+
+
+def describe_scrcpy_for_diagnostics(install_root: Path) -> str:
+    """Summarize scrcpy presence/version for issue reports and launcher diagnostics."""
+    prepend_vendor_to_path(install_root)
+    exe, source = resolve_scrcpy_executable(install_root)
+    if source == "not_found":
+        return "scrcpy not found"
+    cwd = _scrcpy_probe_cwd(exe, install_root, source)
+    version = probe_scrcpy_version(exe, cwd=cwd)
+    if version:
+        return f"{version} ({source})"
+    return f"scrcpy present ({source}); version unknown"
 
 
 def verify_tools_resolved(install_root: Path) -> tuple[bool, bool]:
@@ -257,6 +350,8 @@ def _adb_vendor_usable(install_root: Path) -> bool:
 
 
 def _scrcpy_cli_usable(exe: str, *, cwd: Path | None = None) -> bool:
+    if probe_scrcpy_version(exe, cwd=cwd):
+        return True
     try:
         proc = subprocess.run(
             [exe, "--version"],
@@ -265,9 +360,10 @@ def _scrcpy_cli_usable(exe: str, *, cwd: Path | None = None) -> bool:
             timeout=10,
             check=False,
             cwd=str(cwd) if cwd else None,
+            env=_scrcpy_child_env_for_probe(cwd),
         )
         merged = (proc.stdout or "") + (proc.stderr or "")
-        return proc.returncode == 0 and "scrcpy" in merged.lower()
+        return bool(merged.strip()) and "scrcpy" in merged.lower()
     except (OSError, subprocess.TimeoutExpired):
         return False
 
