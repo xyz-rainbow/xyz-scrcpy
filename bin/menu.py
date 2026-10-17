@@ -61,7 +61,7 @@ GRAY = "\033[90m"
 
 ANSI_PATTERN = re.compile(r"\033\[[0-9;]*m")
 
-from xyz_scrcpy import adb_resolve  # noqa: E402
+from xyz_scrcpy import adb_devices, adb_resolve  # noqa: E402
 
 try:
     from xyz_scrcpy import vendor_bootstrap as vb  # noqa: E402
@@ -636,23 +636,16 @@ def normalize_audio_preferences(cfg):
 
 
 def adb_device_lines():
-    """Return parsed ``adb devices`` rows as (serial, state) excluding the header."""
+    """Return parsed ``adb devices -l`` rows as (serial, state) excluding the header."""
     if not adb_is_available():
         return []
     try:
         adb = _adb_exe()
-        raw = subprocess.check_output([adb, "devices"], text=True, timeout=30).splitlines()
+        text = subprocess.check_output([adb, "devices", "-l"], text=True, timeout=30)
     except (subprocess.SubprocessError, FileNotFoundError, OSError):
         return []
-    rows = []
-    for line in raw:
-        line = line.strip()
-        if not line or line.startswith("List of devices"):
-            continue
-        parts = line.split()
-        if len(parts) >= 2:
-            rows.append((parts[0], parts[1]))
-    return rows
+    parsed = adb_devices.ingest_devices_long_output(text)
+    return [(row.serial, row.state) for row in parsed]
 
 
 def adb_devices_status_message(cfg=None):
@@ -690,16 +683,20 @@ def adb_devices_status_message(cfg=None):
 
 def _device_label_for_serial(adb: str, serial: str, state_tag: str = "") -> str:
     label = serial
-    try:
-        model = subprocess.check_output(
-            [adb, "-s", serial, "shell", "getprop", "ro.product.model"],
-            text=True,
-            timeout=15,
-        ).strip()
-        if model:
-            label = f"{model} ({serial})"
-    except (subprocess.SubprocessError, FileNotFoundError, OSError):
-        pass
+    model = adb_devices.model_for_serial(serial)
+    if not model:
+        try:
+            model = subprocess.check_output(
+                [adb, "-s", serial, "shell", "getprop", "ro.product.model"],
+                text=True,
+                timeout=15,
+            ).strip()
+            if model:
+                model = adb_devices.model_display_name(model) or model
+        except (subprocess.SubprocessError, FileNotFoundError, OSError):
+            model = None
+    if model:
+        label = f"{model} ({serial})"
     if state_tag:
         return f"{label} [{state_tag}]"
     return label
