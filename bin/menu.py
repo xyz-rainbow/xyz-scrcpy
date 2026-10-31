@@ -825,7 +825,10 @@ def scrcpy_supports_microphone():
 
 
 def _pactl_short_entries(kind):
-    output = subprocess.check_output(["pactl", "list", "short", kind], text=True)
+    try:
+        output = subprocess.check_output(["pactl", "list", "short", kind], text=True, stderr=subprocess.STDOUT)
+    except (subprocess.SubprocessError, OSError):
+        return []
     entries = []
     for line in output.splitlines():
         parts = line.split("\t")
@@ -845,22 +848,28 @@ def audio_input_exists(name):
             return name in source_names
 
         if sys.platform == "darwin":
-            output = subprocess.check_output(["system_profiler", "SPAudioDataType"], text=True, stderr=subprocess.STDOUT)
-            lowered = output.lower()
-            return name.lower() in lowered
+            try:
+                output = subprocess.check_output(["system_profiler", "SPAudioDataType"], text=True, stderr=subprocess.STDOUT)
+                lowered = output.lower()
+                return name.lower() in lowered
+            except (subprocess.SubprocessError, OSError):
+                return False
 
         if sys.platform.startswith("win"):
-            output = subprocess.check_output(
-                [
-                    "powershell",
-                    "-NoProfile",
-                    "-Command",
-                    "Get-CimInstance Win32_SoundDevice | Select-Object -ExpandProperty Name",
-                ],
-                text=True,
-                stderr=subprocess.STDOUT,
-            )
-            return name.lower() in output.lower()
+            try:
+                output = subprocess.check_output(
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-Command",
+                        "Get-CimInstance Win32_SoundDevice | Select-Object -ExpandProperty Name",
+                    ],
+                    text=True,
+                    stderr=subprocess.STDOUT,
+                )
+                return name.lower() in output.lower()
+            except (subprocess.SubprocessError, OSError):
+                return False
     except (subprocess.SubprocessError, OSError):
         return False
     return False
@@ -932,7 +941,10 @@ def ensure_microphone_bus(enabled):
                 stderr=subprocess.DEVNULL,
             )
 
-        default_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True).strip()
+        try:
+            default_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True, stderr=subprocess.STDOUT).strip()
+        except (subprocess.SubprocessError, OSError):
+            default_sink = ""
         if not default_sink:
             print("[WARN] Could not detect default sink for microphone bus.")
             return False
@@ -972,7 +984,7 @@ def kill_scrcpy_for_serial(serial: str) -> None:
                 stderr=subprocess.DEVNULL,
             )
         return
-    pat = re.compile(rf"(scrcpy|scrcpy\.exe).*-s\s+{re.escape(serial)}\b", re.I)
+    pat = re.compile(rf"(scrcpy|scrcpy\.exe).*-s\s+{re.escape(serial)}(?:\s|$)", re.I)
     for proc in psutil.process_iter(["name", "cmdline"]):
         try:
             cmd = " ".join(proc.info.get("cmdline") or ())

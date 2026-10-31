@@ -258,7 +258,7 @@ def is_monitor_or_scrcpy_active(serial: str) -> tuple[bool, str]:
     menu_path = str(MENU_SCRIPT)
     pat = None
     if serial:
-        pat = re.compile(r"(scrcpy|scrcpy\.exe).*-s\s+" + re.escape(serial), re.I)
+        pat = re.compile(r"(scrcpy|scrcpy\.exe).*-s\s+" + re.escape(serial) + r"(?:\s|$)", re.I)
 
     found_scrcpy_serial = False
     found_scrcpy_any = False
@@ -279,7 +279,7 @@ def is_monitor_or_scrcpy_active(serial: str) -> tuple[bool, str]:
             found_scrcpy_serial = True
 
         if not found_scrcpy_any:
-            if name in ("scrcpy", "scrcpy.exe") or re.search(r"[/\\]scrcpy(\.exe)?(\s|$)", cmd, re.I):
+            if name in ("scrcpy", "scrcpy.exe") or re.search(r"[\\/]scrcpy(\.exe)?(?:\s|$)", cmd, re.I):
                 found_scrcpy_any = True
 
     if found_scrcpy_serial:
@@ -400,18 +400,16 @@ def run_loop() -> None:
 
         if os.environ.get("MONITOR_TEST_MODE") == "1":
             auto_start = os.environ.get("TEST_AUTO_START", "true").lower() == "true"
-            auto_discover = os.environ.get("TEST_AUTO_DISCOVER", "true").lower() == "true"
             pause_active = evaluate_test_pause_state(previous, current) == "true"
         else:
             update_pause_state_from_snapshots(previous, current, device_count)
             auto_start = read_config_value("auto_start").lower() == "true"
-            auto_discover = read_config_value("auto_discover").lower() == "true"
             pause_active = read_config_value("pause_active").lower() == "true"
 
         cooldown_sec = resolve_open_cooldown_seconds()
         save_current_serials(current)
 
-        if device_serial and auto_start and auto_discover and not pause_active:
+        if device_serial and auto_start and not pause_active:
             if os.environ.get("MONITOR_TEST_MODE") == "1" or validate_menu_syntax():
                 blocked, reason = is_monitor_or_scrcpy_active(device_serial)
                 if not blocked:

@@ -17,6 +17,10 @@ SAMPLE_UNAUTHORIZED = """List of devices attached
 XYZ789	unauthorized usb:1 transport_id:2
 """
 
+SAMPLE_NO_PERMISSIONS = """List of devices attached
+NO_PERM_DEV	no permissions (user in plugdev group; are your udev rules wrong?)
+"""
+
 SAMPLE_OFFLINE = """List of devices attached
 OFFLINE01	offline
 """
@@ -45,6 +49,12 @@ class ParseAdbDevicesLongTests(unittest.TestCase):
         self.assertEqual(rows[0].serial, "XYZ789")
         self.assertEqual(rows[0].state, "unauthorized")
         self.assertEqual(rows[0].transport_id, "2")
+
+    def test_no_permissions(self):
+        rows = adb_devices.parse_devices_long_output(SAMPLE_NO_PERMISSIONS)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].serial, "NO_PERM_DEV")
+        self.assertEqual(rows[0].state, "no permissions")
 
     def test_offline(self):
         rows = adb_devices.parse_devices_long_output(SAMPLE_OFFLINE)

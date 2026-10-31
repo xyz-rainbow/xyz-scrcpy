@@ -77,11 +77,15 @@ def _parse_devices_long_line(line: str) -> AdbDeviceRow | None:
     stripped = line.strip()
     if not stripped or stripped.startswith("List of devices"):
         return None
-    parts = stripped.split()
+    parts = stripped.split(maxsplit=2)
     if len(parts) < 2:
         return None
     serial, state = parts[0], parts[1]
-    extras = _parse_key_colon_value_tokens(parts[2:])
+    extras_text = parts[2] if len(parts) > 2 else ""
+    if state == "no" and extras_text.startswith("permissions"):
+        state = "no permissions"
+        extras_text = ""
+    extras = _parse_key_colon_value_tokens(extras_text.split())
     return AdbDeviceRow(
         serial=serial,
         state=state,
