@@ -8,7 +8,6 @@ import platform
 import shutil
 import subprocess
 import sys
-import tempfile
 import urllib.parse
 import webbrowser
 from pathlib import Path

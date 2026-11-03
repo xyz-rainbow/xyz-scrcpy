@@ -68,7 +68,6 @@ try:
 except ImportError:
     vb = None  # type: ignore[assignment]
 
-import tempfile
 
 LOCK_PATH = str(ROOT_DIR / "config" / "xyz_menu.lock")
 INSTALLER_PATH = ROOT_DIR / "install_xyz.py"
