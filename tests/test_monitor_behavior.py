@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MONITOR = ROOT / "bin" / "monitor.py"
-LAST_OPEN_EPOCH_FILE = Path(tempfile.gettempdir()) / "xyz_monitor_last_open.epoch"
+LAST_OPEN_EPOCH_FILE = ROOT / "config" / "xyz_monitor_last_open.epoch"
 
 
 def run_monitor_test(env_overrides):

@@ -232,5 +232,25 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((dst / "launchers" / "windows" / "installer.bat").is_file())
 
 
+
+
+
+class InstallerRunCmdTests(unittest.TestCase):
+    def test_run_cmd_handles_oserror(self):
+        # check=False should return CompletedProcess with code 1
+        res = install_xyz.run_cmd(["invalid_command_xyz123"], check=False)
+        self.assertEqual(res.returncode, 1)
+        self.assertTrue(res.stderr)
+
+        # check=True should raise CalledProcessError
+        with self.assertRaises(install_xyz.subprocess.CalledProcessError):
+            install_xyz.run_cmd(["invalid_command_xyz123"], check=True)
+
+    def test_run_cmd_quiet_handles_oserror(self):
+        res = install_xyz.run_cmd_quiet(["invalid_command_xyz123"])
+        self.assertEqual(res.returncode, 1)
+        self.assertTrue(res.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

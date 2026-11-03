@@ -35,17 +35,25 @@ DEFAULT_ALIAS = "xyz-scrcpy"
 
 
 def run_cmd(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, check=check, text=True)
+    try:
+        return subprocess.run(cmd, check=check, text=True)
+    except OSError as exc:
+        if check:
+            raise subprocess.CalledProcessError(1, cmd, str(exc))
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr=str(exc))
 
 
 def run_cmd_quiet(cmd: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        cmd,
-        check=False,
-        text=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        return subprocess.run(
+            cmd,
+            check=False,
+            text=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError as exc:
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr=str(exc))
 
 
 def _schtasks_run_logged(
