@@ -43,14 +43,15 @@ def kill_xyz_processes() -> None:
 
 
 def clear_runtime_locks() -> None:
-    tmp = Path(tempfile.gettempdir())
-    for name in ("xyz_menu.lock", "xyz_monitor.pid", "xyz_monitor_serials.state"):
-        p = tmp / name
-        if p.is_file():
-            try:
-                p.unlink()
-            except OSError:
-                pass
+    dirs = [Path(tempfile.gettempdir()), REPO_DIR / "config"]
+    for d in dirs:
+        for name in ("xyz_menu.lock", "xyz_monitor.pid", "xyz_monitor_serials.state", "xyz_full_checks.pid", "xyz_monitor_last_open.epoch", "xyz_monitor_last_block_reason.state"):
+            p = d / name
+            if p.is_file():
+                try:
+                    p.unlink()
+                except OSError:
+                    pass
 
 
 def validate_syntax() -> None:
@@ -70,28 +71,31 @@ def validate_syntax() -> None:
 
 def restart_service() -> None:
     system = platform.system()
-    if system == "Linux":
-        subprocess.run(
-            ["systemctl", "--user", "daemon-reload"],
-            check=False,
-            capture_output=True,
-        )
-        subprocess.run(
-            ["systemctl", "--user", "restart", "scrcpy-auto.service"],
-            check=False,
-        )
-        return
-    if system == "Windows":
-        subprocess.run(
-            ["schtasks", "/end", "/tn", TASK_NAME],
-            check=False,
-            capture_output=True,
-        )
-        subprocess.run(
-            ["schtasks", "/run", "/tn", TASK_NAME],
-            check=False,
-            capture_output=True,
-        )
+    try:
+        if system == "Linux":
+            subprocess.run(
+                ["systemctl", "--user", "daemon-reload"],
+                check=False,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["systemctl", "--user", "restart", "scrcpy-auto.service"],
+                check=False,
+            )
+            return
+        if system == "Windows":
+            subprocess.run(
+                ["schtasks", "/end", "/tn", TASK_NAME],
+                check=False,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["schtasks", "/run", "/tn", TASK_NAME],
+                check=False,
+                capture_output=True,
+            )
+    except OSError:
+        pass
 
 
 def main() -> int:

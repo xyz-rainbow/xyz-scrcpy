@@ -68,9 +68,8 @@ try:
 except ImportError:
     vb = None  # type: ignore[assignment]
 
-import tempfile
 
-LOCK_PATH = os.path.join(tempfile.gettempdir(), "xyz_menu.lock")
+LOCK_PATH = str(ROOT_DIR / "config" / "xyz_menu.lock")
 INSTALLER_PATH = ROOT_DIR / "install_xyz.py"
 SCRCPY_VENDOR_BIN = ROOT_DIR / "vendor" / ("scrcpy.exe" if os.name == "nt" else "scrcpy")
 LIME = "\033[38;5;154m"

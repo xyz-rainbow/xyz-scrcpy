@@ -10,7 +10,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -31,7 +30,7 @@ from xyz_scrcpy import vendor_bootstrap as vb  # noqa: E402
 MENU_SCRIPT = BIN_DIR / "menu.py"
 CFG_LOADER = BIN_DIR / "config_loader.py"
 
-_STATE_ROOT = Path(os.environ.get("MONITOR_STATE_DIR", tempfile.gettempdir()))
+_STATE_ROOT = Path(os.environ.get("MONITOR_STATE_DIR", REPO_DIR / "config"))
 PID_FILE = _STATE_ROOT / "xyz_monitor.pid"
 SERIAL_STATE_FILE = _STATE_ROOT / "xyz_monitor_serials.state"
 LAST_OPEN_EPOCH_FILE = _STATE_ROOT / "xyz_monitor_last_open.epoch"
@@ -314,11 +313,16 @@ def open_menu_terminal(geometry: str, title: str) -> bool:
     system = platform.system()
     cwd = str(REPO_DIR)
 
+
     if system == "Linux":
+        import shlex
+        q_py = shlex.quote(py)
+        q_menu = shlex.quote(menu)
+        cmd_str = f"{q_py} {q_menu}"
         specs: list[list[str]] = [
             ["gnome-terminal", "--hide-menubar", f"--geometry={geometry}", f"--title={title}", "--", py, menu],
-            ["x-terminal-emulator", "-geometry", geometry, "-title", title, "-e", f"{py} {menu}"],
-            ["xfce4-terminal", f"--geometry={geometry}", f"--title={title}", "--command", f"{py} {menu}"],
+            ["x-terminal-emulator", "-geometry", geometry, "-title", title, "-e", cmd_str],
+            ["xfce4-terminal", f"--geometry={geometry}", f"--title={title}", "--command", cmd_str],
             ["konsole", "--geometry", geometry, "--new-tab", "-e", py, menu],
         ]
         cols, _, rows = geometry.partition("x")
