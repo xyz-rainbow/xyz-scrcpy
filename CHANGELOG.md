@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Adopted the Rainbow Technology proprietary license (all rights reserved). Contributions are assigned to Rainbow Technology as described in LICENSE.
+
+
+### Changed
+
 - Root trimmed to five entry stubs (`install_xyz.py`, `repair_xyz.py`, `installer.bat`, `installer.sh`, `xyz-scrcpy.cmd`); removed duplicate `.py`/`.sh` stubs from repo root.
 - `bin/` and installers import from `lib/xyz_scrcpy` directly; `setup_vendor` invoked via `python -m xyz_scrcpy.setup_vendor`.
 

@@ -4,8 +4,8 @@
   <img src="https://img.shields.io/badge/python-3.10%2B-00f0ff?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/android-scrcpy-ff2bd6?style=flat-square&logo=android&logoColor=white" alt="scrcpy" />
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-c8ff00?style=flat-square" alt="Platform" />
-  <img src="https://img.shields.io/github/actions/workflow/status/xyz-rainbow/xyz-scrcpy/ci.yml?style=flat-square&label=CI" alt="CI" />
-  <img src="https://img.shields.io/badge/license-Proprietary-6b7280?style=flat-square" alt="License" />
+  <img src="https://github.com/xyz-rainbow/xyz-scrcpy/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  <img src="https://img.shields.io/badge/license-proprietary-red?style=flat-square" alt="License" />
 </p>
 
 Interactive Android device launcher and monitor on top of `scrcpy`, built for users who want an auto-start background service plus a configurable terminal UI.
@@ -421,3 +421,11 @@ GitHub https://github.com/xyz-rainbow
 Proprietary software — see [LICENSE](LICENSE) for terms.
 
 #xyz-rainbowtechnology #i-love-you #xyz-rainbow
+
+## License
+
+Proprietary — all rights reserved. Copyright (c) 2026 Rainbow Technology (xyz-rainbow).
+
+The source may be viewed and evaluated in this repository. Copying, redistribution, sublicensing, published forks, derivative works, and any commercial or production use are prohibited without prior written permission. Issues and pull requests are welcome. A GitHub fork is allowed only to prepare pull requests to this repository.
+
+See [LICENSE](LICENSE) for the full terms, including the contribution assignment, and [CONTRIBUTING.md](CONTRIBUTING.md) if you want to send a change.
