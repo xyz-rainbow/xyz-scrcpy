@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/android-scrcpy-ff2bd6?style=flat-square&logo=android&logoColor=white" alt="scrcpy" />
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-c8ff00?style=flat-square" alt="Platform" />
   <img src="https://github.com/xyz-rainbow/xyz-scrcpy/actions/workflows/ci.yml/badge.svg" alt="CI" />
-  <img src="https://img.shields.io/badge/license-proprietary-red?style=flat-square" alt="License" />
+  <img src="https://img.shields.io/badge/license-Proprietary-red?style=flat-square" alt="License: Proprietary" />
 </p>
 
 Interactive Android device launcher and monitor on top of `scrcpy`, built for users who want an auto-start background service plus a configurable terminal UI.
