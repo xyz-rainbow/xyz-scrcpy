@@ -1,0 +1,55 @@
+namespace monitor
+
+// Mini-monitor tipo xyz-scrcpy: ejecuta `adb devices`, parsea los
+// dispositivos en estado "device" y construye el comando scrcpy.
+// Sin adb en PATH usa una salida simulada (argumento --sim).
+
+pub fn parse_devices(output: str) -> Vec<str> {
+    let found: Vec<str> = []
+    for line in output.lines() {
+        let parts = line.split("\t")
+        if parts.len() == 2 && parts[1].trim() == "device" {
+            found.push(parts[0].trim())
+        }
+    }
+    found
+}
+
+pub fn scrcpy_command(serial: str) -> str {
+    "scrcpy --serial $serial --window-title XYZ-$serial --stay-awake"
+}
+
+pub fn simulated_adb() -> str {
+    "List of devices attached\nR5CX123ABC\tdevice\nemulator-5554\toffline\n192.168.1.50:5555\tdevice\n"
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let sim = args.len() > 0 && args[0] == "--sim"
+    let output = if sim {
+        simulated_adb()
+    } else {
+        let cmd = std.sys.command("adb")
+        std.sys.arg(mut cmd, "devices")
+        let run: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+        if run is .Some(out) { out.stdout } else { simulated_adb() }
+    }
+    let devices = parse_devices(output)
+    if devices.is_empty() {
+        std.sys.Stdio.write_out("Sin dispositivos. Esperando conexion ADB...\n")?
+    }
+    for serial in devices {
+        std.sys.Stdio.write_out("Dispositivo $serial -> ${scrcpy_command(serial)}\n")?
+    }
+}
+
+test "parsea solo dispositivos en estado device" {
+    let got = parse_devices(simulated_adb())
+    assert got.len() == 2
+    assert got[0] == "R5CX123ABC"
+    assert got[1] == "192.168.1.50:5555"
+}
+
+test "construye el comando scrcpy" {
+    assert scrcpy_command("ABC").contains("--serial ABC")
+}
